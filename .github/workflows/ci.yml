@@ -1,0 +1,20 @@
+name: Web Game CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-game-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify single-file HTML5 Three.js bundle integrity
+        run: |
+          test -s antigravity_game.html
+          test -s index.html
+          grep -q "three.min.js" antigravity_game.html
+          grep -q "Antigravity Shield" antigravity_game.html
+          echo "Game bundle verified successfully."

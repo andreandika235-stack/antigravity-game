@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>ANTIGRAVITY — 3D Neon Gravity Survival</title>
+<style>
+  :root {
+    --blue: #38bdf8;
+    --violet: #a855f7;
+    --pink: #f43f5e;
+    --emerald: #34d399;
+    --bg: #050714;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: var(--bg);
+    color: #f8fafc;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    padding: 20px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .stat-card {
+    background: rgba(11, 16, 36, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 14px;
+    padding: 12px 18px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  .stat-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+  .stat-val {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #f8fafc;
+    line-height: 1.15;
+  }
+  .stat-sub {
+    font-size: 0.78rem;
+    color: var(--blue);
+    margin-top: 2px;
+  }
+
+  .shield-wrap {
+    width: min(360px, 78vw);
+    margin: 0 auto 8px;
+    background: rgba(11, 16, 36, 0.75);
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    border-radius: 14px;
+    padding: 10px 16px;
+    backdrop-filter: blur(10px);
+  }
+  .shield-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+  }
+  .shield-track {
+    height: 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  #shield-bar {
+    height: 100%;
+    width: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--blue), var(--violet));
+    box-shadow: 0 0 14px var(--blue);
+    transition: background 0.15s;
+  }
+
+  /* Screen-edge flash for Near-Miss & Shield */
+  #edge-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 0px transparent;
+    transition: box-shadow 0.18s ease-out;
+  }
+  #near-miss-toast {
+    position: fixed;
+    top: 22%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--emerald);
+    text-shadow: 0 0 16px rgba(52, 211, 153, 0.8);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  /* Overlay Modal */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(13, 18, 42, 0.78), rgba(5, 7, 20, 0.92));
+    display: grid;
+    place-items: center;
+    z-index: 20;
+    backdrop-filter: blur(8px);
+  }
+  .modal {
+    max-width: 460px;
+    width: 90%;
+    background: rgba(16, 23, 46, 0.88);
+    border: 1px solid rgba(139, 92, 246, 0.4);
+    border-radius: 20px;
+    padding: 32px 28px;
+    text-align: center;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+  }
+  .modal h1 {
+    font-size: 2.3rem;
+    letter-spacing: 0.14em;
+    background: linear-gradient(90deg, var(--blue), var(--violet));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .modal p {
+    color: #94a3b8;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    margin-bottom: 20px;
+  }
+  .controls-hint {
+    background: rgba(5, 8, 22, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    margin-bottom: 22px;
+    text-align: left;
+    line-height: 1.65;
+  }
+  button#btn-start {
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 32px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, #2563eb, #9333ea);
+    box-shadow: 0 6px 24px rgba(147, 51, 234, 0.45);
+    transition: transform 0.15s ease;
+  }
+  button#btn-start:hover { transform: translateY(-2px); }
+</style>
+</head>
+<body>
+  <div id="edge-flash"></div>
+  <div id="near-miss-toast">NEAR MISS +1!</div>
+
+  <div id="hud">
+    <div class="top-bar">
+      <div class="stat-card">
+        <div class="stat-label">Score</div>
+        <div class="stat-val" id="score-el">0</div>
+        <div class="stat-sub" id="level-el">Tier 1 • Standard Wells</div>
+      </div>
+      <div class="stat-card" style="text-align:right;">
+        <div class="stat-label">Distance</div>
+        <div class="stat-val" id="dist-el">0 m</div>
+        <div class="stat-sub" id="best-el">Best: 0</div>
+      </div>
+    </div>
+
+    <div class="shield-wrap">
+      <div class="shield-head">
+        <span>Antigravity Shield (Hold Space / Touch)</span>
+        <span id="shield-pct">100%</span>
+      </div>
+      <div class="shield-track"><div id="shield-bar"></div></div>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="modal">
+      <h1 id="modal-title">ANTIGRAVITY</h1>
+      <p id="modal-desc">Pilot your neon craft across an endless warp grid. Evade collapsing gravity wells and trigger near-misses for bonus points.</p>
+      <div class="controls-hint">
+        • <strong>Move:</strong> Mouse cursor / Drag finger<br/>
+        • <strong>Antigravity Shield:</strong> Hold <strong>SPACEBAR</strong> (or hold touch) to repel wells within radius 5<br/>
+        • <strong>Near-Miss (&lt; 2.0m):</strong> +1 Bonus &amp; shockwave<br/>
+        • <strong>Score 10+ / 25+:</strong> Unlocks <em>Pulsing</em> &amp; <em>Binary</em> vortexes
+      </div>
+      <button id="btn-start">Launch Ship</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // --- Scene, Camera, Renderer ---
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050714, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
+    const baseCamPos = new THREE.Vector3(0, 12.5, 11.5);
+    camera.position.copy(baseCamPos);
+    camera.lookAt(0, 0, -2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    // --- Lights ---
+    scene.add(new THREE.AmbientLight(0x88aaff, 0.6));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(5, 15, 8);
+    scene.add(dirLight);
+
+    // --- Procedural Scrolling Warp Grid & Starfield ---
+    const gridHelper = new THREE.GridHelper(60, 40, 0x38bdf8, 0x1e1b4b);
+    gridHelper.position.y = -0.35;
+    scene.add(gridHelper);
+
+    const starCount = 700;
+    const starGeo = new THREE.BufferGeometry();
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 65;
+      starPositions[i * 3 + 1] = (Math.random() - 0.2) * 18 - 2;
+      starPositions[i * 3 + 2] = -Math.random() * 80 + 15;
+    }
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.16, transparent: true, opacity: 0.85 });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
+
+    // --- Player Spaceship ---
+    const shipGroup = new THREE.Group();
+    const hullGeo = new THREE.ConeGeometry(0.48, 1.55, 4);
+    hullGeo.rotateX(-Math.PI / 2);
+    const hullMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.75,
+      roughness: 0.25,
+      metalness: 0.8
+    });
+    const hull = new THREE.Mesh(hullGeo, hullMat);
+    shipGroup.add(hull);
+
+    const wingGeo = new THREE.BoxGeometry(1.5, 0.07, 0.55);
+    const wingMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1b4b,
+      emissive: 0xa855f7,
+      emissiveIntensity: 0.85
+    });
+    const wing = new THREE.Mesh(wingGeo, wingMat);
+    wing.position.z = 0.25;
+    shipGroup.add(wing);
+
+    // Antigravity Shield Sphere
+    const shieldGeo = new THREE.SphereGeometry(1.35, 24, 24);
+    const shieldMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.0
+    });
+    const shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+    shipGroup.add(shieldMesh);
+    scene.add(shipGroup);
+
+    // --- Input & Raycaster ---
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2(0, 0);
+    const playPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const targetPoint = new THREE.Vector3(0, 0, 2);
+
+    let shieldHeld = false;
+    window.addEventListener("mousemove", (e) => {
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+    window.addEventListener("touchmove", (e) => {
+      if (e.touches.length > 0) {
+        pointerNDC.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+      }
+    }, { passive: true });
+    window.addEventListener("touchstart", () => { if (running) shieldHeld = true; }, { passive: true });
+    window.addEventListener("touchend", () => { shieldHeld = false; });
+    window.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); shieldHeld = true; } });
+    window.addEventListener("keyup", (e) => { if (e.code === "Space") shieldHeld = false; });
+
+    // --- Game State ---
+    let running = false;
+    let score = 0;
+    let bestScore = Number(localStorage.getItem("agy_best_score") || 0);
+    let distance = 0;
+    let shieldEnergy = 100;
+    let elapsed = 0;
+    let nextTierTimer = 0;
+    let spawnTimer = 0;
+    let spawnInterval = 1.25;
+    let gravityMult = 1.0;
+    let scrollSpeed = 13.0;
+    let shakeIntensity = 0;
+
+    const shipPos = new THREE.Vector3(0, 0, 2);
+    const shipVel = new THREE.Vector3(0, 0, 0);
+    const wells = [];
+
+    // UI Elements
+    const scoreEl = document.getElementById("score-el");
+    const distEl = document.getElementById("dist-el");
+    const bestEl = document.getElementById("best-el");
+    const levelEl = document.getElementById("level-el");
+    const shieldBar = document.getElementById("shield-bar");
+    const shieldPct = document.getElementById("shield-pct");
+    const overlay = document.getElementById("overlay");
+    const modalTitle = document.getElementById("modal-title");
+    const modalDesc = document.getElementById("modal-desc");
+    const btnStart = document.getElementById("btn-start");
+    const edgeFlash = document.getElementById("edge-flash");
+    const nearMissToast = document.getElementById("near-miss-toast");
+    bestEl.textContent = `Best: ${bestScore}`;
+
+    function flashEdge(color, spread = 48) {
+      edgeFlash.style.boxShadow = `inset 0 0 ${spread}px ${color}`;
+      setTimeout(() => { edgeFlash.style.boxShadow = "inset 0 0 0px transparent"; }, 200);
+    }
+
+    function showNearMiss() {
+      nearMissToast.style.opacity = "1";
+      setTimeout(() => { nearMissToast.style.opacity = "0"; }, 450);
+    }
+
+    // --- Gravity Well Factory (Standard, Pulsing, Binary) ---
+    function createWellMesh(colorHex) {
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x03030a })
+      );
+      g.add(core);
+
+      const ring1 = new THREE.Mesh(
+        new THREE.TorusGeometry(0.95, 0.06, 10, 36),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      ring1.rotation.x = Math.PI / 2;
+      g.add(ring1);
+
+      const ring2 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, 0.035, 8, 36),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.55 })
+      );
+      ring2.rotation.x = Math.PI / 2;
+      g.add(ring2);
+      return { group: g, ring1, ring2 };
+    }
+
+    function spawnWell() {
+      const x = (Math.random() - 0.5) * 15;
+      const z = -42;
+      let type = "standard";
+      if (score >= 25 && Math.random() < 0.28) type = "binary";
+      else if (score >= 10 && Math.random() < 0.35) type = "pulsing";
+
+      if (type === "binary") {
+        const center = new THREE.Vector3(x, 0, z);
+        const angle0 = Math.random() * Math.PI * 2;
+        for (let k = 0; k < 2; k++) {
+          const m = createWellMesh(0xf43f5e);
+          scene.add(m.group);
+          wells.push({
+            type: "binary",
+            mesh: m.group,
+            ring1: m.ring1,
+            ring2: m.ring2,
+            center: center,
+            orbitAngle: angle0 + k * Math.PI,
+            orbitRadius: 1.65,
+            pos: new THREE.Vector3(x, 0, z),
+            mass: 15.0,
+            phase: 0,
+            nearMissed: false,
+            isPrimaryBinary: k === 0
+          });
+        }
+      } else {
+        const color = type === "pulsing" ? 0xf59e0b : 0xa855f7;
+        const m = createWellMesh(color);
+        m.group.position.set(x, 0, z);
+        scene.add(m.group);
+        wells.push({
+          type,
+          mesh: m.group,
+          ring1: m.ring1,
+          ring2: m.ring2,
+          pos: m.group.position,
+          mass: type === "pulsing" ? 21.0 : 18.0,
+          phase: Math.random() * Math.PI * 2,
+          nearMissed: false,
+          isPrimaryBinary: true
+        });
+      }
+    }
+
+    function resetGame() {
+      for (const w of wells) scene.remove(w.mesh);
+      wells.length = 0;
+      score = 0;
+      distance = 0;
+      shieldEnergy = 100;
+      elapsed = 0;
+      nextTierTimer = 0;
+      spawnTimer = 0;
+      spawnInterval = 1.2;
+      gravityMult = 1.0;
+      scrollSpeed = 13.0;
+      shakeIntensity = 0;
+      shipPos.set(0, 0, 2);
+      shipVel.set(0, 0, 0);
+      shipGroup.position.copy(shipPos);
+      shipGroup.rotation.set(0, 0, 0);
+      scoreEl.textContent = "0";
+      distEl.textContent = "0 m";
+      levelEl.textContent = "Tier 1 • Standard Wells";
+      overlay.style.display = "none";
+      running = true;
+    }
+
+    function gameOver() {
+      running = false;
+      shieldHeld = false;
+      flashEdge("rgba(244, 63, 94, 0.85)", 80);
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("agy_best_score", String(bestScore));
+        bestEl.textContent = `Best: ${bestScore}`;
+      }
+      modalTitle.textContent = "CONSUMED";
+      modalDesc.innerHTML = `Final Score: <strong style="color:#38bdf8">${score}</strong> &nbsp;•&nbsp; Distance: <strong style="color:#a855f7">${Math.floor(distance)} m</strong>`;
+      btnStart.textContent = "Fly Again";
+      overlay.style.display = "grid";
+    }
+
+    btnStart.addEventListener("click", resetGame);
+
+    // --- Main Loop ---
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      // Animate stars & grid
+      gridHelper.position.z = (gridHelper.position.z + scrollSpeed * dt) % 1.5;
+      const posArr = starGeo.attributes.position.array;
+      for (let i = 0; i < starCount; i++) {
+        posArr[i * 3 + 2] += scrollSpeed * 1.35 * dt;
+        if (posArr[i * 3 + 2] > 16) posArr[i * 3 + 2] = -75;
+      }
+      starGeo.attributes.position.needsUpdate = true;
+
+      if (!running) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      elapsed += dt;
+      nextTierTimer += dt;
+      distance += scrollSpeed * dt;
+      distEl.textContent = `${Math.floor(distance)} m`;
+
+      // Difficulty scaling every 15 seconds
+      if (nextTierTimer >= 15) {
+        nextTierTimer = 0;
+        spawnInterval = Math.max(0.42, spawnInterval * 0.9);
+        gravityMult *= 1.10;
+        scrollSpeed *= 1.05;
+      }
+
+      if (score >= 25) levelEl.textContent = "Tier 3 • Binary & Pulsing Vortexes";
+      else if (score >= 10) levelEl.textContent = "Tier 2 • Pulsing Vortexes Unlocked";
+
+      // Shield logic (drains 20%/s, regens 5%/s)
+      const shieldActive = shieldHeld && shieldEnergy > 1.0;
+      if (shieldActive) {
+        shieldEnergy = Math.max(0, shieldEnergy - 20 * dt);
+        shieldMat.opacity = 0.35 + Math.sin(now * 0.02) * 0.12;
+        shieldMesh.rotation.y += 3.5 * dt;
+      } else {
+        shieldEnergy = Math.min(100, shieldEnergy + 5 * dt);
+        shieldMat.opacity = Math.max(0, shieldMat.opacity - 3 * dt);
+      }
+      shieldBar.style.width = `${shieldEnergy}%`;
+      shieldPct.textContent = `${Math.round(shieldEnergy)}%`;
+
+      // Raycast cursor to Y=0 plane
+      raycaster.setFromCamera(pointerNDC, camera);
+      if (raycaster.ray.intersectPlane(playPlane, targetPoint)) {
+        targetPoint.x = Math.max(-8, Math.min(8, targetPoint.x));
+        targetPoint.z = Math.max(-4, Math.min(6, targetPoint.z));
+      }
+
+      // Smooth lerp toward cursor + apply external gravitational velocity
+      const prevX = shipPos.x;
+      shipPos.x += (targetPoint.x - shipPos.x) * Math.min(1, 7.5 * dt) + shipVel.x * dt;
+      shipPos.z += (targetPoint.z - shipPos.z) * Math.min(1, 7.5 * dt) + shipVel.z * dt;
+      shipVel.multiplyScalar(Math.pow(0.12, dt)); // damping
+
+      // Play bounds X in [-8, 8], Z in [-4, 6]
+      shipPos.x = Math.max(-8, Math.min(8, shipPos.x));
+      shipPos.z = Math.max(-4, Math.min(6, shipPos.z));
+
+      const lateralVel = (shipPos.x - prevX) / Math.max(dt, 0.001);
+      shipGroup.position.copy(shipPos);
+      shipGroup.rotation.z = THREE.MathUtils.lerp(shipGroup.rotation.z, -THREE.MathUtils.clamp(lateralVel * 0.08, -0.65, 0.65), 10 * dt);
+
+      // Spawn wells
+      spawnTimer += dt;
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        spawnWell();
+      }
+
+      // Update wells & gravity physics
+      for (let i = wells.length - 1; i >= 0; i--) {
+        const w = wells[i];
+        if (w.type === "binary") {
+          if (w.isPrimaryBinary) w.center.z += scrollSpeed * dt;
+          w.orbitAngle += 2.6 * dt;
+          w.pos.set(
+            w.center.x + Math.cos(w.orbitAngle) * w.orbitRadius,
+            0,
+            w.center.z + Math.sin(w.orbitAngle) * w.orbitRadius
+          );
+          w.mesh.position.copy(w.pos);
+        } else {
+          w.pos.z += scrollSpeed * dt;
+        }
+
+        w.ring1.rotation.z += 2.5 * dt;
+        w.ring2.rotation.z -= 1.8 * dt;
+
+        let effectiveMass = w.mass * gravityMult;
+        if (w.type === "pulsing") {
+          w.phase += 4.2 * dt;
+          const pulse = 1.0 + 0.65 * Math.sin(w.phase);
+          effectiveMass *= pulse;
+          const s = 0.85 + 0.25 * pulse;
+          w.ring1.scale.set(s, s, 1);
+          w.ring2.scale.set(s, s, 1);
+        }
+
+        const dx = w.pos.x - shipPos.x;
+        const dz = w.pos.z - shipPos.z;
+        const distSq = dx * dx + dz * dz;
+        const dist = Math.sqrt(distSq);
+
+        // Antigravity Shield repels wells within radius 5
+        if (shieldActive && dist < 5.0 && dist > 0.01) {
+          const repel = (1.0 - dist / 5.0) * 22.0 * dt;
+          if (w.type === "binary") {
+            w.center.x += (dx / dist) * repel * 0.5;
+            w.center.z += (dz / dist) * repel * 0.5;
+          } else {
+            w.pos.x += (dx / dist) * repel;
+            w.pos.z += (dz / dist) * repel;
+          }
+        } else if (dist > 0.25 && dist < 14.0) {
+          // F = G * mass / distance^2, capped
+          const force = Math.min(26.0, effectiveMass / Math.max(distSq, 0.65));
+          shipVel.x += (dx / dist) * force * dt;
+          shipVel.z += (dz / dist) * force * dt;
+        }
+
+        // Collision check (< 1.0 -> Game Over)
+        if (dist < 1.0) {
+          gameOver();
+          return;
+        }
+
+        // Near-miss bonus (< 2.0 without dying)
+        if (!w.nearMissed && dist < 2.0) {
+          w.nearMissed = true;
+          score += 1;
+          scoreEl.textContent = String(score);
+          shakeIntensity = 0.42;
+          flashEdge("rgba(52, 211, 153, 0.65)", 42);
+          showNearMiss();
+        }
+
+        // Passed behind camera -> +1 score
+        if (w.pos.z > 13.5) {
+          scene.remove(w.mesh);
+          wells.splice(i, 1);
+          score += 1;
+          scoreEl.textContent = String(score);
+        }
+      }
+
+      // Camera shake decay
+      if (shakeIntensity > 0.005) {
+        camera.position.x = baseCamPos.x + (Math.random() - 0.5) * shakeIntensity;
+        camera.position.y = baseCamPos.y + (Math.random() - 0.5) * shakeIntensity;
+        shakeIntensity *= Math.pow(0.02, dt);
+      } else {
+        camera.position.copy(baseCamPos);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
