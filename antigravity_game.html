@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-<title>ANTIGRAVITY — 3D Neon Gravity Survival</title>
+<title>ANTIGRAVITY v2.0 — PBR & Post-FX Edition</title>
 <style>
   :root {
     --blue: #38bdf8;
     --violet: #a855f7;
     --pink: #f43f5e;
+    --amber: #f59e0b;
     --emerald: #34d399;
-    --bg: #050714;
+    --bg: #040611;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
@@ -28,173 +29,242 @@
     position: fixed;
     inset: 0;
     pointer-events: none;
-    padding: 20px 28px;
+    padding: 16px 22px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    z-index: 10;
   }
   .top-bar {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
   }
+  .stat-group { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
   .stat-card {
-    background: rgba(11, 16, 36, 0.72);
+    background: rgba(9, 14, 30, 0.72);
     border: 1px solid rgba(56, 189, 248, 0.28);
-    border-radius: 14px;
-    padding: 12px 18px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  }
-  .stat-label {
-    font-size: 0.7rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #94a3b8;
-  }
-  .stat-val {
-    font-size: 1.9rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #f8fafc;
-    line-height: 1.15;
-  }
-  .stat-sub {
-    font-size: 0.78rem;
-    color: var(--blue);
-    margin-top: 2px;
-  }
-
-  .shield-wrap {
-    width: min(360px, 78vw);
-    margin: 0 auto 8px;
-    background: rgba(11, 16, 36, 0.75);
-    border: 1px solid rgba(168, 85, 247, 0.35);
     border-radius: 14px;
     padding: 10px 16px;
     backdrop-filter: blur(10px);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
   }
-  .shield-head {
+  .stat-label { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: #94a3b8; }
+  .stat-val { font-size: 1.65rem; font-weight: 800; color: #f8fafc; line-height: 1.15; }
+  .stat-sub { font-size: 0.74rem; color: var(--blue); margin-top: 2px; }
+
+  .fx-toolbar {
+    pointer-events: auto;
     display: flex;
-    justify-content: space-between;
-    font-size: 0.73rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: #cbd5e1;
-    margin-bottom: 6px;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
   }
-  .shield-track {
-    height: 10px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.08);
-    overflow: hidden;
+  .chip-btn {
+    cursor: pointer;
+    background: rgba(15, 23, 46, 0.82);
+    border: 1px solid rgba(168, 85, 247, 0.38);
+    color: #e2e8f0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+    transition: all 0.15s ease;
   }
+  .chip-btn:hover { border-color: var(--blue); color: #fff; }
+  .chip-btn.active { background: linear-gradient(135deg, rgba(37,99,235,0.85), rgba(147,51,234,0.85)); border-color: var(--blue); }
+
+  .bottom-hud {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .weapon-dock {
+    pointer-events: auto;
+    display: flex;
+    gap: 8px;
+  }
+  .wpn-slot {
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: rgba(9, 14, 30, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+    transition: all 0.15s;
+  }
+  .wpn-slot.selected {
+    color: #fff;
+    border-color: var(--blue);
+    background: rgba(37, 99, 235, 0.38);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  }
+  .bars-wrap {
+    width: min(420px, 86vw);
+    background: rgba(9, 14, 30, 0.76);
+    border: 1px solid rgba(168, 85, 247, 0.34);
+    border-radius: 14px;
+    padding: 9px 14px;
+    backdrop-filter: blur(10px);
+  }
+  .bar-head {
+    display: flex; justify-content: space-between;
+    font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.09em;
+    color: #cbd5e1; margin-bottom: 5px;
+  }
+  .track { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
   #shield-bar {
-    height: 100%;
-    width: 100%;
-    border-radius: 99px;
+    height: 100%; width: 100%; border-radius: 99px;
     background: linear-gradient(90deg, var(--blue), var(--violet));
-    box-shadow: 0 0 14px var(--blue);
-    transition: background 0.15s;
+    box-shadow: 0 0 12px var(--blue);
+  }
+  #buff-line {
+    font-size: 0.72rem; color: var(--amber); font-weight: 700;
+    text-align: center; min-height: 16px; letter-spacing: 0.06em;
   }
 
-  /* Screen-edge flash for Near-Miss & Shield */
   #edge-flash {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
+    position: fixed; inset: 0; pointer-events: none; z-index: 9;
     box-shadow: inset 0 0 0px transparent;
     transition: box-shadow 0.18s ease-out;
   }
-  #near-miss-toast {
-    position: fixed;
-    top: 22%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 1.15rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    color: var(--emerald);
-    text-shadow: 0 0 16px rgba(52, 211, 153, 0.8);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.22s ease;
+  #banner-toast {
+    position: fixed; top: 20%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 1.1rem; font-weight: 800; letter-spacing: 0.14em;
+    color: var(--emerald); text-shadow: 0 0 18px rgba(52,211,153,0.9);
+    opacity: 0; pointer-events: none; z-index: 11; transition: opacity 0.2s ease;
   }
 
-  /* Overlay Modal */
+  /* Overlay & Hangar Modification Modal */
   #overlay {
-    position: fixed;
-    inset: 0;
-    background: radial-gradient(circle at center, rgba(13, 18, 42, 0.78), rgba(5, 7, 20, 0.92));
-    display: grid;
-    place-items: center;
-    z-index: 20;
+    position: fixed; inset: 0; z-index: 30;
+    background: radial-gradient(circle at center, rgba(12, 18, 42, 0.74), rgba(4, 6, 17, 0.92));
+    display: grid; place-items: center;
     backdrop-filter: blur(8px);
+    padding: 16px;
   }
   .modal {
-    max-width: 460px;
-    width: 90%;
-    background: rgba(16, 23, 46, 0.88);
-    border: 1px solid rgba(139, 92, 246, 0.4);
+    max-width: 660px; width: 100%;
+    max-height: 92vh; overflow-y: auto;
+    background: rgba(13, 19, 40, 0.92);
+    border: 1px solid rgba(139, 92, 246, 0.42);
     border-radius: 20px;
-    padding: 32px 28px;
-    text-align: center;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    padding: 24px 26px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7);
   }
-  .modal h1 {
-    font-size: 2.3rem;
-    letter-spacing: 0.14em;
-    background: linear-gradient(90deg, var(--blue), var(--violet));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 10px;
+  .modal-header { text-align: center; margin-bottom: 14px; }
+  .modal-header h1 {
+    font-size: 2rem; letter-spacing: 0.12em;
+    background: linear-gradient(90deg, var(--blue), var(--violet), #f472b6);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
-  .modal p {
-    color: #94a3b8;
-    font-size: 0.92rem;
-    line-height: 1.55;
-    margin-bottom: 20px;
+  .modal-header p { color: #94a3b8; font-size: 0.86rem; margin-top: 4px; }
+
+  .fx-badges {
+    display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-bottom: 14px;
   }
-  .controls-hint {
-    background: rgba(5, 8, 22, 0.65);
+  .fx-badge {
+    font-size: 0.65rem; padding: 3px 8px; border-radius: 99px;
+    background: rgba(56, 189, 248, 0.11); border: 1px solid rgba(56, 189, 248, 0.28); color: #bae6fd;
+  }
+
+  .hangar-box {
+    background: rgba(5, 8, 20, 0.68);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-size: 0.82rem;
-    color: #cbd5e1;
-    margin-bottom: 22px;
-    text-align: left;
-    line-height: 1.65;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
   }
+  .hangar-title {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: #e2e8f0; margin-bottom: 10px;
+  }
+  .scrap-pill {
+    color: var(--amber); background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35); padding: 3px 10px; border-radius: 99px;
+  }
+  .mod-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
+  }
+  .mod-card {
+    background: rgba(18, 26, 52, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .mod-name { font-size: 0.82rem; font-weight: 700; color: #f1f5f9; }
+  .mod-desc { font-size: 0.72rem; color: #94a3b8; line-height: 1.35; }
+  .mod-btn {
+    cursor: pointer; border: none; border-radius: 8px; padding: 7px 10px;
+    font-size: 0.74rem; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+  }
+  .mod-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .chassis-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chassis-btn {
+    flex: 1; min-width: 120px; cursor: pointer; padding: 8px 10px; border-radius: 9px;
+    font-size: 0.75rem; font-weight: 700; color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.24);
+  }
+  .chassis-btn.active { border-color: var(--emerald); color: var(--emerald); background: rgba(16, 185, 129, 0.14); }
+
+  .controls-hint {
+    font-size: 0.78rem; color: #cbd5e1; line-height: 1.55; margin-bottom: 16px;
+    background: rgba(5, 8, 20, 0.55); padding: 10px 14px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .launch-row { display: flex; justify-content: center; }
   button#btn-start {
-    cursor: pointer;
-    border: none;
-    border-radius: 12px;
-    padding: 13px 32px;
-    font-size: 0.96rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
-    background: linear-gradient(135deg, #2563eb, #9333ea);
-    box-shadow: 0 6px 24px rgba(147, 51, 234, 0.45);
+    cursor: pointer; border: none; border-radius: 12px; padding: 13px 38px;
+    font-size: 0.96rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #fff; background: linear-gradient(135deg, #0ea5e9, #8b5cf6, #ec4899);
+    box-shadow: 0 8px 26px rgba(139, 92, 246, 0.5);
     transition: transform 0.15s ease;
   }
   button#btn-start:hover { transform: translateY(-2px); }
 </style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
   <div id="edge-flash"></div>
-  <div id="near-miss-toast">NEAR MISS +1!</div>
+  <div id="banner-toast">NEAR MISS +1!</div>
 
   <div id="hud">
     <div class="top-bar">
-      <div class="stat-card">
-        <div class="stat-label">Score</div>
-        <div class="stat-val" id="score-el">0</div>
-        <div class="stat-sub" id="level-el">Tier 1 • Standard Wells</div>
+      <div class="stat-group">
+        <div class="stat-card">
+          <div class="stat-label">Score</div>
+          <div class="stat-val" id="score-el">0</div>
+          <div class="stat-sub" id="level-el">Tier 1 • Standard Vortex</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Scrap Cores</div>
+          <div class="stat-val" id="scrap-el" style="color:var(--amber)">0</div>
+          <div class="stat-sub" id="kills-el">Destroyed: 0</div>
+        </div>
       </div>
+
+      <div class="fx-toolbar">
+        <button class="chip-btn active" id="btn-fx-preset" title="Toggle Post-FX Preset">FX: Ultra PBR</button>
+        <button class="chip-btn active" id="btn-autofire" title="Toggle Auto-Fire [Q]">Auto-Fire: ON [Q]</button>
+        <button class="chip-btn" id="btn-grade" title="Switch Colour Grade LUT">Grade: Cyber-Teal</button>
+      </div>
+
       <div class="stat-card" style="text-align:right;">
         <div class="stat-label">Distance</div>
         <div class="stat-val" id="dist-el">0 m</div>
@@ -202,188 +272,877 @@
       </div>
     </div>
 
-    <div class="shield-wrap">
-      <div class="shield-head">
-        <span>Antigravity Shield (Hold Space / Touch)</span>
-        <span id="shield-pct">100%</span>
+    <div class="bottom-hud">
+      <div id="buff-line"></div>
+      <div class="weapon-dock">
+        <div class="wpn-slot selected" data-wpn="0">[1] Twin Plasma</div>
+        <div class="wpn-slot" data-wpn="1">[2] Rail Piercer</div>
+        <div class="wpn-slot" data-wpn="2">[3] Nova EMP</div>
       </div>
-      <div class="shield-track"><div id="shield-bar"></div></div>
+      <div class="bars-wrap">
+        <div class="bar-head">
+          <span>Antigravity Shield (Hold SPACE)</span>
+          <span id="shield-pct">100%</span>
+        </div>
+        <div class="track"><div id="shield-bar"></div></div>
+      </div>
     </div>
   </div>
 
   <div id="overlay">
     <div class="modal">
-      <h1 id="modal-title">ANTIGRAVITY</h1>
-      <p id="modal-desc">Pilot your neon craft across an endless warp grid. Evade collapsing gravity wells and trigger near-misses for bonus points.</p>
-      <div class="controls-hint">
-        • <strong>Move:</strong> Mouse cursor / Drag finger<br/>
-        • <strong>Antigravity Shield:</strong> Hold <strong>SPACEBAR</strong> (or hold touch) to repel wells within radius 5<br/>
-        • <strong>Near-Miss (&lt; 2.0m):</strong> +1 Bonus &amp; shockwave<br/>
-        • <strong>Score 10+ / 25+:</strong> Unlocks <em>Pulsing</em> &amp; <em>Binary</em> vortexes
+      <div class="modal-header">
+        <h1 id="modal-title">ANTIGRAVITY v2.0</h1>
+        <p id="modal-desc">Full PBR Materials, HDRI Sky, Screen-Space Reflection, Bloom, Motion Blur &amp; Weapons Hangar</p>
       </div>
-      <button id="btn-start">Launch Ship</button>
+
+      <div class="fx-badges">
+        <span class="fx-badge">1. Photo Texture</span>
+        <span class="fx-badge">2. Normal Map</span>
+        <span class="fx-badge">3. Roughness Map</span>
+        <span class="fx-badge">4. Ambient Occlusion</span>
+        <span class="fx-badge">5. HDRI Sky</span>
+        <span class="fx-badge">6. Soft Shadow</span>
+        <span class="fx-badge">7. Translucency</span>
+        <span class="fx-badge">8. Screen-Space Reflection</span>
+        <span class="fx-badge">9. Particles</span>
+        <span class="fx-badge">10. Bloom</span>
+        <span class="fx-badge">11. Motion Blur</span>
+        <span class="fx-badge">12. Colour Grade</span>
+      </div>
+
+      <div class="hangar-box">
+        <div class="hangar-title">
+          <span>Ship Modification Hangar</span>
+          <span class="scrap-pill">Scrap Cores: <strong id="hangar-scrap">0</strong></span>
+        </div>
+        <div class="mod-grid">
+          <div class="mod-card">
+            <div>
+              <div class="mod-name">Weapon Core <span id="lvl-wpn">Lv.1</span></div>
+              <div class="mod-desc">+22% Fire Rate &amp; Plasma Damage against Gravity Wells.</div>
+            </div>
+            <button class="mod-btn" id="buy-wpn">Upgrade (5 Scrap)</button>
+          </div>
+          <div class="mod-card">
+            <div>
+              <div class="mod-name">Shield Capacitor <span id="lvl-shd">Lv.1</span></div>
+              <div class="mod-desc">+25 Max Shield Energy &amp; +30% faster regeneration.</div>
+            </div>
+            <button class="mod-btn" id="buy-shd">Upgrade (5 Scrap)</button>
+          </div>
+          <div class="mod-card">
+            <div>
+              <div class="mod-name">Vector Thrusters <span id="lvl-thr">Lv.1</span></div>
+              <div class="mod-desc">+20% Lateral agility &amp; stronger gravity resistance.</div>
+            </div>
+            <button class="mod-btn" id="buy-thr">Upgrade (5 Scrap)</button>
+          </div>
+        </div>
+
+        <div class="chassis-row">
+          <button class="chassis-btn active" data-chassis="interceptor">Chassis: Interceptor</button>
+          <button class="chassis-btn" data-chassis="valkyrie">Chassis: Valkyrie Twin</button>
+          <button class="chassis-btn" data-chassis="phantom">Chassis: Phantom Delta</button>
+        </div>
+      </div>
+
+      <div class="controls-hint">
+        • <strong>Steer:</strong> Mouse / Touch &nbsp;|&nbsp; <strong>Fire Weapon:</strong> Left-Click or Auto-Fire <strong>[Q]</strong> &nbsp;|&nbsp; <strong>Switch Weapon:</strong> <strong>[1] [2] [3]</strong><br/>
+        • <strong>Antigravity Shield:</strong> Hold <strong>SPACEBAR</strong> &nbsp;|&nbsp; <strong>Collect Orbs:</strong> Gold Scrap, Red Overdrive, Cyan Shield, Green Chrono-Slow
+      </div>
+
+      <div class="launch-row">
+        <button id="btn-start">Launch Mission</button>
+      </div>
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script>
-    // --- Scene, Camera, Renderer ---
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050714, 0.028);
+  <script type="module">
+    import * as THREE from "three";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { AfterimagePass } from "three/addons/postprocessing/AfterimagePass.js";
+    import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+    import { Reflector } from "three/addons/objects/Reflector.js";
 
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
-    const baseCamPos = new THREE.Vector3(0, 12.5, 11.5);
-    camera.position.copy(baseCamPos);
-    camera.lookAt(0, 0, -2);
+    // =========================================================================
+    // 1–4. PROCEDURAL PHOTO TEXTURE, NORMAL MAP, ROUGHNESS MAP & AO MAP ENGINE
+    // =========================================================================
+    function generatePBRTextureSet(size = 512) {
+      const hCanvas = document.createElement("canvas");
+      hCanvas.width = hCanvas.height = size;
+      const hCtx = hCanvas.getContext("2d");
 
+      // Heightfield base for brushed aerospace hull + riveted armor plates
+      hCtx.fillStyle = "#888888";
+      hCtx.fillRect(0, 0, size, size);
+
+      // Brushed metal micro-streaks (photorealistic grain)
+      for (let i = 0; i < 4500; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const w = 12 + Math.random() * 55;
+        const v = 115 + Math.floor(Math.random() * 55);
+        hCtx.fillStyle = `rgba(${v},${v},${v},0.16)`;
+        hCtx.fillRect(x, y, w, 1.4);
+      }
+
+      // Deep armor panel seams (drives AO crevices + Normal grooves + high Roughness)
+      hCtx.strokeStyle = "#222222";
+      hCtx.lineWidth = 5;
+      const step = size / 4;
+      for (let g = step; g < size; g += step) {
+        hCtx.beginPath(); hCtx.moveTo(g, 0); hCtx.lineTo(g, size); hCtx.stroke();
+        hCtx.beginPath(); hCtx.moveTo(0, g); hCtx.lineTo(size, g); hCtx.stroke();
+      }
+      // Diagonal tech bevels & rivets
+      hCtx.lineWidth = 3;
+      hCtx.beginPath(); hCtx.moveTo(0, 0); hCtx.lineTo(size, size); hCtx.stroke();
+      for (let gx = step / 2; gx < size; gx += step) {
+        for (let gy = step / 2; gy < size; gy += step) {
+          hCtx.fillStyle = "#dcdcdc";
+          hCtx.beginPath(); hCtx.arc(gx - 36, gy - 36, 4.5, 0, Math.PI * 2); hCtx.fill();
+          hCtx.beginPath(); hCtx.arc(gx + 36, gy + 36, 4.5, 0, Math.PI * 2); hCtx.fill();
+        }
+      }
+
+      const hData = hCtx.getImageData(0, 0, size, size).data;
+
+      // 1) Photo Albedo Texture
+      const albCanvas = document.createElement("canvas");
+      albCanvas.width = albCanvas.height = size;
+      const albCtx = albCanvas.getContext("2d");
+      const albImg = albCtx.createImageData(size, size);
+
+      // 2) Sobel Tangent-Space Normal Map
+      const nrmCanvas = document.createElement("canvas");
+      nrmCanvas.width = nrmCanvas.height = size;
+      const nrmCtx = nrmCanvas.getContext("2d");
+      const nrmImg = nrmCtx.createImageData(size, size);
+
+      // 3) Roughness Map
+      const rghCanvas = document.createElement("canvas");
+      rghCanvas.width = rghCanvas.height = size;
+      const rghCtx = rghCanvas.getContext("2d");
+      const rghImg = rghCtx.createImageData(size, size);
+
+      // 4) Ambient Occlusion (AO) Map
+      const aoCanvas = document.createElement("canvas");
+      aoCanvas.width = aoCanvas.height = size;
+      const aoCtx = aoCanvas.getContext("2d");
+      const aoImg = aoCtx.createImageData(size, size);
+
+      const sampleH = (x, y) => {
+        const cx = (x + size) % size;
+        const cy = (y + size) % size;
+        return hData[(cy * size + cx) * 4] / 255.0;
+      };
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          const h = sampleH(x, y);
+
+          // Photo-metallic titanium tint with subtle heat-anodized variation
+          const sheen = 0.85 + 0.15 * Math.sin((x / size) * Math.PI * 4 + (y / size) * 2.0);
+          albImg.data[idx]     = Math.min(255, Math.floor((145 * h + 25) * sheen));
+          albImg.data[idx + 1] = Math.min(255, Math.floor((168 * h + 32) * sheen));
+          albImg.data[idx + 2] = Math.min(255, Math.floor((210 * h + 45) * sheen));
+          albImg.data[idx + 3] = 255;
+
+          // Sobel gradient for Normal Map
+          const tl = sampleH(x - 1, y - 1), t = sampleH(x, y - 1), tr = sampleH(x + 1, y - 1);
+          const l  = sampleH(x - 1, y),                             r  = sampleH(x + 1, y);
+          const bl = sampleH(x - 1, y + 1), b = sampleH(x, y + 1), br = sampleH(x + 1, y + 1);
+          const dX = (tr + 2 * r + br) - (tl + 2 * l + bl);
+          const dY = (bl + 2 * b + br) - (tl + 2 * t + tr);
+          const strength = 3.2;
+          let nx = -dX * strength, ny = -dY * strength, nz = 1.0;
+          const len = Math.hypot(nx, ny, nz);
+          nx /= len; ny /= len; nz /= len;
+          nrmImg.data[idx]     = Math.floor((nx * 0.5 + 0.5) * 255);
+          nrmImg.data[idx + 1] = Math.floor((ny * 0.5 + 0.5) * 255);
+          nrmImg.data[idx + 2] = Math.floor((nz * 0.5 + 0.5) * 255);
+          nrmImg.data[idx + 3] = 255;
+
+          // Roughness: crevices matte (225), polished armor plates glossy (52)
+          const rough = Math.floor(230 - h * 175);
+          rghImg.data[idx] = rghImg.data[idx + 1] = rghImg.data[idx + 2] = rough;
+          rghImg.data[idx + 3] = 255;
+
+          // AO: deep crevices occluded (45), flat/raised plates bright (255)
+          const localAvg = (t + b + l + r + h) / 5.0;
+          const ao = Math.min(255, Math.max(35, Math.floor(Math.pow(Math.min(h, localAvg), 0.75) * 255)));
+          aoImg.data[idx] = aoImg.data[idx + 1] = aoImg.data[idx + 2] = ao;
+          aoImg.data[idx + 3] = 255;
+        }
+      }
+      albCtx.putImageData(albImg, 0, 0);
+      nrmCtx.putImageData(nrmImg, 0, 0);
+      rghCtx.putImageData(rghImg, 0, 0);
+      aoCtx.putImageData(aoImg, 0, 0);
+
+      const wrap = (canvas, isSRGB = false) => {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        if (isSRGB) tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+
+      return {
+        map: wrap(albCanvas, true),
+        normalMap: wrap(nrmCanvas, false),
+        roughnessMap: wrap(rghCanvas, false),
+        aoMap: wrap(aoCanvas, false)
+      };
+    }
+
+    function ensureUV2(geometry) {
+      if (geometry.attributes.uv) {
+        geometry.setAttribute("uv1", geometry.attributes.uv);
+        geometry.setAttribute("uv2", geometry.attributes.uv);
+      }
+      return geometry;
+    }
+
+    // =========================================================================
+    // 5. PROCEDURAL HDRI EQUIRRECTANGULAR COSMIC SKY + PMREM ENVIRONMENT
+    // =========================================================================
+    function createHDRISky(renderer) {
+      const w = 1024, h = 512;
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+
+      // Deep cosmic horizon gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0.0, "#030617");
+      grad.addColorStop(0.42, "#0e1538");
+      grad.addColorStop(0.52, "#3b1d6e");
+      grad.addColorStop(0.58, "#0ea5e9");
+      grad.addColorStop(0.7, "#090d24");
+      grad.addColorStop(1.0, "#02030a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Glowing nebula clouds & dual HDR suns for rich PBR specular highlights
+      const blobs = [
+        { x: w * 0.5, y: h * 0.48, r: 165, col: "rgba(56, 189, 248, 0.72)" },
+        { x: w * 0.24, y: h * 0.36, r: 190, col: "rgba(168, 85, 247, 0.5)" },
+        { x: w * 0.78, y: h * 0.40, r: 170, col: "rgba(244, 63, 94, 0.42)" },
+        { x: w * 0.5, y: h * 0.49, r: 42, col: "rgba(255, 255, 255, 0.98)" }
+      ];
+      for (const b of blobs) {
+        const rg = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, b.r);
+        rg.addColorStop(0, b.col);
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Crisp star pinpoints
+      for (let i = 0; i < 900; i++) {
+        const sx = Math.random() * w;
+        const sy = Math.random() * h * 0.65;
+        const sr = Math.random() * 1.4 + 0.3;
+        ctx.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`;
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const eqTex = new THREE.CanvasTexture(c);
+      eqTex.mapping = THREE.EquirectangularReflectionMapping;
+      eqTex.colorSpace = THREE.SRGBColorSpace;
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envRT = pmrem.fromEquirectangular(eqTex);
+      pmrem.dispose();
+      return { background: eqTex, environment: envRT.texture };
+    }
+
+    // =========================================================================
+    // RENDERER, SCENE, SOFT SHADOWS (6) & HDRI SKY (5)
+    // =========================================================================
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 6. Soft Shadow
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     document.body.appendChild(renderer.domElement);
 
-    // --- Lights ---
-    scene.add(new THREE.AmbientLight(0x88aaff, 0.6));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(5, 15, 8);
-    scene.add(dirLight);
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050818, 0.018);
 
-    // --- Procedural Scrolling Warp Grid & Starfield ---
-    const gridHelper = new THREE.GridHelper(60, 40, 0x38bdf8, 0x1e1b4b);
-    gridHelper.position.y = -0.35;
+    const hdri = createHDRISky(renderer);
+    scene.background = hdri.background;
+    scene.environment = hdri.environment;
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 160);
+    const baseCamPos = new THREE.Vector3(0, 11.8, 12.2);
+    camera.position.copy(baseCamPos);
+    camera.lookAt(0, 0, -4);
+
+    // Key Directional Light casting PCF Soft Shadows
+    const sunLight = new THREE.DirectionalLight(0xe0f2fe, 2.4);
+    sunLight.position.set(7, 18, 10);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 55;
+    sunLight.shadow.camera.left = -16;
+    sunLight.shadow.camera.right = 16;
+    sunLight.shadow.camera.top = 18;
+    sunLight.shadow.camera.bottom = -28;
+    sunLight.shadow.bias = -0.0008;
+    sunLight.shadow.radius = 4.5; // Soft shadow blur radius
+    scene.add(sunLight);
+
+    const rimLight = new THREE.PointLight(0xa855f7, 3.5, 28);
+    rimLight.position.set(-6, 4, -2);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 8. SCREEN-SPACE REFLECTION FLOOR + SHADOW RECEIVER DECK + WARP GRID
+    // =========================================================================
+    const mirrorGeo = new THREE.PlaneGeometry(56, 95);
+    const ssrMirror = new Reflector(mirrorGeo, {
+      clipBias: 0.003,
+      textureWidth: Math.floor(window.innerWidth * 0.5),
+      textureHeight: Math.floor(window.innerHeight * 0.5),
+      color: 0x1e293b
+    });
+    ssrMirror.rotation.x = -Math.PI / 2;
+    ssrMirror.position.set(0, -0.78, -16);
+    scene.add(ssrMirror);
+
+    // Semi-translucent PBR glass deck over the reflector to catch Soft Shadows + Roughness
+    const pbrSet = generatePBRTextureSet(512);
+    const deckGeo = ensureUV2(new THREE.PlaneGeometry(56, 95));
+    const deckMat = new THREE.MeshStandardMaterial({
+      color: 0x070c1f,
+      map: pbrSet.map,
+      normalMap: pbrSet.normalMap,
+      roughnessMap: pbrSet.roughnessMap,
+      aoMap: pbrSet.aoMap,
+      aoMapIntensity: 0.9,
+      metalness: 0.75,
+      roughness: 0.35,
+      transparent: true,
+      opacity: 0.56
+    });
+    const shadowDeck = new THREE.Mesh(deckGeo, deckMat);
+    shadowDeck.rotation.x = -Math.PI / 2;
+    shadowDeck.position.set(0, -0.74, -16);
+    shadowDeck.receiveShadow = true;
+    scene.add(shadowDeck);
+
+    const gridHelper = new THREE.GridHelper(64, 42, 0x38bdf8, 0x1e1b4b);
+    gridHelper.position.y = -0.70;
     scene.add(gridHelper);
 
-    const starCount = 700;
-    const starGeo = new THREE.BufferGeometry();
-    const starPositions = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      starPositions[i * 3] = (Math.random() - 0.5) * 65;
-      starPositions[i * 3 + 1] = (Math.random() - 0.2) * 18 - 2;
-      starPositions[i * 3 + 2] = -Math.random() * 80 + 15;
-    }
-    starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
-    const starMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.16, transparent: true, opacity: 0.85 });
-    const stars = new THREE.Points(starGeo, starMat);
-    scene.add(stars);
-
-    // --- Player Spaceship ---
+    // =========================================================================
+    // 7. TRANSLUCENCY + 1-4 PBR MODULAR SPACESHIP BUILDER
+    // =========================================================================
     const shipGroup = new THREE.Group();
-    const hullGeo = new THREE.ConeGeometry(0.48, 1.55, 4);
-    hullGeo.rotateX(-Math.PI / 2);
-    const hullMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      emissive: 0x38bdf8,
-      emissiveIntensity: 0.75,
-      roughness: 0.25,
-      metalness: 0.8
-    });
-    const hull = new THREE.Mesh(hullGeo, hullMat);
-    shipGroup.add(hull);
-
-    const wingGeo = new THREE.BoxGeometry(1.5, 0.07, 0.55);
-    const wingMat = new THREE.MeshStandardMaterial({
-      color: 0x1e1b4b,
-      emissive: 0xa855f7,
-      emissiveIntensity: 0.85
-    });
-    const wing = new THREE.Mesh(wingGeo, wingMat);
-    wing.position.z = 0.25;
-    shipGroup.add(wing);
-
-    // Antigravity Shield Sphere
-    const shieldGeo = new THREE.SphereGeometry(1.35, 24, 24);
-    const shieldMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.0
-    });
-    const shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
-    shipGroup.add(shieldMesh);
     scene.add(shipGroup);
 
-    // --- Input & Raycaster ---
+    const armorMat = new THREE.MeshStandardMaterial({
+      map: pbrSet.map,
+      normalMap: pbrSet.normalMap,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      roughnessMap: pbrSet.roughnessMap,
+      aoMap: pbrSet.aoMap,
+      aoMapIntensity: 1.25,
+      metalness: 0.88,
+      roughness: 0.32,
+      emissive: new THREE.Color(0x0ea5e9),
+      emissiveIntensity: 0.22
+    });
+
+    // 7. Translucent Physical Glass Canopy (Transmission + IOR + Thickness)
+    const canopyMat = new THREE.MeshPhysicalMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.25,
+      transmission: 0.88,
+      opacity: 1.0,
+      transparent: true,
+      roughness: 0.08,
+      metalness: 0.05,
+      ior: 1.48,
+      thickness: 1.2,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06
+    });
+
+    // 7. Translucent Antigravity Bubble Shield
+    const shieldMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      emissive: 0x6366f1,
+      emissiveIntensity: 0.45,
+      transmission: 0.78,
+      transparent: true,
+      opacity: 0.0,
+      roughness: 0.12,
+      ior: 1.35,
+      thickness: 0.8,
+      wireframe: false
+    });
+    const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.55, 28, 28), shieldMat);
+
+    let currentChassis = localStorage.getItem("agy_chassis") || "interceptor";
+
+    function rebuildShipMesh(chassis) {
+      while (shipGroup.children.length > 0) shipGroup.remove(shipGroup.children[0]);
+
+      // Main PBR fuselage
+      const bodyGeo = ensureUV2(new THREE.ConeGeometry(0.55, 1.95, 6));
+      bodyGeo.rotateX(-Math.PI / 2);
+      const body = new THREE.Mesh(bodyGeo, armorMat);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      shipGroup.add(body);
+
+      // Wing configuration per modification chassis
+      let wingSpan = 1.75, wingSweep = 0.62;
+      if (chassis === "valkyrie") { wingSpan = 2.15; wingSweep = 0.45; armorMat.emissive.setHex(0xa855f7); }
+      else if (chassis === "phantom") { wingSpan = 1.95; wingSweep = 1.05; armorMat.emissive.setHex(0x34d399); }
+      else { armorMat.emissive.setHex(0x0ea5e9); }
+
+      const wingGeo = ensureUV2(new THREE.BoxGeometry(wingSpan, 0.09, wingSweep));
+      const wing = new THREE.Mesh(wingGeo, armorMat);
+      wing.position.set(0, -0.02, 0.25);
+      wing.castShadow = true;
+      shipGroup.add(wing);
+
+      if (chassis === "valkyrie") {
+        const finGeo = ensureUV2(new THREE.BoxGeometry(0.1, 0.52, 0.7));
+        const finL = new THREE.Mesh(finGeo, armorMat); finL.position.set(-0.95, 0.18, 0.3); finL.castShadow = true;
+        const finR = new THREE.Mesh(finGeo, armorMat); finR.position.set(0.95, 0.18, 0.3); finR.castShadow = true;
+        shipGroup.add(finL, finR);
+      }
+
+      // Translucent Cockpit Canopy
+      const canopyGeo = new THREE.SphereGeometry(0.28, 20, 16);
+      canopyGeo.scale(0.85, 0.68, 1.65);
+      const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+      canopy.position.set(0, 0.22, -0.08);
+      shipGroup.add(canopy);
+
+      // Twin Thruster Nozzles
+      const nozGeo = new THREE.CylinderGeometry(0.13, 0.18, 0.32, 12);
+      nozGeo.rotateX(Math.PI / 2);
+      const nozMat = new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0x38bdf8, emissiveIntensity: 1.8 });
+      const nozL = new THREE.Mesh(nozGeo, nozMat); nozL.position.set(-0.26, 0, 0.92);
+      const nozR = new THREE.Mesh(nozGeo, nozMat); nozR.position.set(0.26, 0, 0.92);
+      shipGroup.add(nozL, nozR);
+
+      shipGroup.add(shieldMesh);
+    }
+    rebuildShipMesh(currentChassis);
+
+    // =========================================================================
+    // 9. GPU PARTICLE SYSTEMS (STARFIELD + THRUSTER & EXPLOSION SPARKS)
+    // =========================================================================
+    const starCount = 750;
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 70;
+      starPos[i * 3 + 1] = Math.random() * 18 - 0.4;
+      starPos[i * 3 + 2] = -Math.random() * 90 + 15;
+    }
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.17, transparent: true, opacity: 0.85 })
+    );
+    scene.add(stars);
+
+    // Dynamic Particle Pool (Thrusters, Weapon Hits, Vortex Implosions)
+    const MAX_PARTICLES = 450;
+    const pGeo = new THREE.BufferGeometry();
+    const pPositions = new Float32Array(MAX_PARTICLES * 3);
+    const pColors = new Float32Array(MAX_PARTICLES * 3);
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+    pGeo.setAttribute("color", new THREE.BufferAttribute(pColors, 3));
+    const pMat = new THREE.PointsMaterial({
+      size: 0.28,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const particleSystem = new THREE.Points(pGeo, pMat);
+    scene.add(particleSystem);
+
+    const particles = [];
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      particles.push({ active: false, x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, r: 1, g: 1, b: 1 });
+      pPositions[i * 3 + 1] = -999;
+    }
+    let pCursor = 0;
+    function emitParticle(x, y, z, vx, vy, vz, colorHex, life = 0.55) {
+      const p = particles[pCursor];
+      pCursor = (pCursor + 1) % MAX_PARTICLES;
+      const c = new THREE.Color(colorHex);
+      p.active = true;
+      p.x = x; p.y = y; p.z = z;
+      p.vx = vx; p.vy = vy; p.vz = vz;
+      p.life = life; p.maxLife = life;
+      p.r = c.r; p.g = c.g; p.b = c.b;
+    }
+    function emitBurst(x, y, z, colorHex, count = 26, speed = 8) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const el = (Math.random() - 0.3) * Math.PI;
+        const sp = (0.3 + Math.random() * 0.7) * speed;
+        emitParticle(
+          x, y, z,
+          Math.cos(a) * Math.cos(el) * sp,
+          Math.abs(Math.sin(el)) * sp * 0.7 + 0.5,
+          Math.sin(a) * Math.cos(el) * sp,
+          colorHex,
+          0.35 + Math.random() * 0.45
+        );
+      }
+    }
+
+    // =========================================================================
+    // 10. BLOOM + 11. MOTION BLUR + 12. COLOUR GRADE POST-PROCESSING PIPELINE
+    // =========================================================================
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    // 10. Unreal Bloom
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.85, // strength
+      0.45, // radius
+      0.28  // threshold
+    );
+    composer.addPass(bloomPass);
+
+    // 11. Motion Blur (Afterimage accumulation buffer)
+    const motionBlurPass = new AfterimagePass(0.68);
+    composer.addPass(motionBlurPass);
+
+    // 12. Cinematic Colour Grade Shader (Split-Toning + Contrast S-Curve + Vignette)
+    const ColourGradeShader = {
+      uniforms: {
+        tDiffuse: { value: null },
+        uMode: { value: 0 }, // 0 = Cyber-Teal & Gold, 1 = Violet-Noir
+        uVignette: { value: 0.34 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform int uMode;
+        uniform float uVignette;
+        varying vec2 vUv;
+        void main() {
+          vec4 tex = texture2D(tDiffuse, vUv);
+          vec3 col = tex.rgb;
+
+          // Subtle S-curve contrast
+          col = smoothstep(0.0, 1.0, col * 1.04);
+
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          vec3 shadowTint = (uMode == 0) ? vec3(0.03, 0.10, 0.18) : vec3(0.11, 0.03, 0.18);
+          vec3 highTint   = (uMode == 0) ? vec3(1.04, 0.99, 0.92) : vec3(0.95, 0.92, 1.08);
+
+          col = mix(col + shadowTint * (1.0 - luma), col * highTint, luma);
+
+          // Saturation boost
+          col = mix(vec3(luma), col, 1.16);
+
+          // Cinematic vignette
+          float d = distance(vUv, vec2(0.5));
+          col *= smoothstep(0.88, 0.88 - uVignette, d);
+
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), tex.a);
+        }
+      `
+    };
+    const colourGradePass = new ShaderPass(ColourGradeShader);
+    composer.addPass(colourGradePass);
+    composer.addPass(new OutputPass());
+
+    let ultraFX = true;
+
+    // =========================================================================
+    // PERSISTENT SHIP MODIFICATIONS & WEAPONS SYSTEM
+    // =========================================================================
+    let scrapBank = Number(localStorage.getItem("agy_scrap") || 0);
+    let modWpn = Number(localStorage.getItem("agy_mod_wpn") || 1);
+    let modShd = Number(localStorage.getItem("agy_mod_shd") || 1);
+    let modThr = Number(localStorage.getItem("agy_mod_thr") || 1);
+
+    let activeWeapon = 0; // 0: Twin Plasma, 1: Rail Piercer, 2: Nova EMP
+    let autoFire = true;
+    let mouseFiring = false;
+    let fireCooldown = 0;
+
+    let overdriveTimer = 0;
+    let chronoTimer = 0;
+
+    // HUD & Hangar DOM bindings
+    const scoreEl = document.getElementById("score-el");
+    const scrapEl = document.getElementById("scrap-el");
+    const killsEl = document.getElementById("kills-el");
+    const distEl = document.getElementById("dist-el");
+    const bestEl = document.getElementById("best-el");
+    const levelEl = document.getElementById("level-el");
+    const shieldBar = document.getElementById("shield-bar");
+    const shieldPct = document.getElementById("shield-pct");
+    const buffLine = document.getElementById("buff-line");
+    const overlay = document.getElementById("overlay");
+    const modalTitle = document.getElementById("modal-title");
+    const modalDesc = document.getElementById("modal-desc");
+    const btnStart = document.getElementById("btn-start");
+    const edgeFlash = document.getElementById("edge-flash");
+    const bannerToast = document.getElementById("banner-toast");
+
+    function updateHangarUI() {
+      document.getElementById("hangar-scrap").textContent = String(scrapBank);
+      scrapEl.textContent = String(scrapBank);
+      document.getElementById("lvl-wpn").textContent = `Lv.${modWpn}`;
+      document.getElementById("lvl-shd").textContent = `Lv.${modShd}`;
+      document.getElementById("lvl-thr").textContent = `Lv.${modThr}`;
+
+      const costW = modWpn * 5, costS = modShd * 5, costT = modThr * 5;
+      const bW = document.getElementById("buy-wpn");
+      const bS = document.getElementById("buy-shd");
+      const bT = document.getElementById("buy-thr");
+      bW.textContent = `Upgrade (${costW} Scrap)`; bW.disabled = scrapBank < costW;
+      bS.textContent = `Upgrade (${costS} Scrap)`; bS.disabled = scrapBank < costS;
+      bT.textContent = `Upgrade (${costT} Scrap)`; bT.disabled = scrapBank < costT;
+
+      document.querySelectorAll(".chassis-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.chassis === currentChassis);
+      });
+    }
+    updateHangarUI();
+
+    document.getElementById("buy-wpn").addEventListener("click", () => {
+      const c = modWpn * 5;
+      if (scrapBank >= c) { scrapBank -= c; modWpn++; localStorage.setItem("agy_scrap", scrapBank); localStorage.setItem("agy_mod_wpn", modWpn); updateHangarUI(); }
+    });
+    document.getElementById("buy-shd").addEventListener("click", () => {
+      const c = modShd * 5;
+      if (scrapBank >= c) { scrapBank -= c; modShd++; localStorage.setItem("agy_scrap", scrapBank); localStorage.setItem("agy_mod_shd", modShd); updateHangarUI(); }
+    });
+    document.getElementById("buy-thr").addEventListener("click", () => {
+      const c = modThr * 5;
+      if (scrapBank >= c) { scrapBank -= c; modThr++; localStorage.setItem("agy_scrap", scrapBank); localStorage.setItem("agy_mod_thr", modThr); updateHangarUI(); }
+    });
+
+    document.querySelectorAll(".chassis-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentChassis = btn.dataset.chassis;
+        localStorage.setItem("agy_chassis", currentChassis);
+        rebuildShipMesh(currentChassis);
+        updateHangarUI();
+      });
+    });
+
+    function selectWeapon(idx) {
+      activeWeapon = idx;
+      document.querySelectorAll(".wpn-slot").forEach((el, i) => el.classList.toggle("selected", i === idx));
+    }
+    document.querySelectorAll(".wpn-slot").forEach((el) => {
+      el.addEventListener("click", () => selectWeapon(Number(el.dataset.wpn)));
+    });
+
+    document.getElementById("btn-fx-preset").addEventListener("click", (e) => {
+      ultraFX = !ultraFX;
+      ssrMirror.visible = ultraFX;
+      motionBlurPass.enabled = ultraFX;
+      bloomPass.strength = ultraFX ? 0.85 : 0.45;
+      e.target.textContent = ultraFX ? "FX: Ultra PBR" : "FX: Fast 60FPS";
+      e.target.classList.toggle("active", ultraFX);
+    });
+
+    document.getElementById("btn-autofire").addEventListener("click", (e) => {
+      autoFire = !autoFire;
+      e.target.textContent = `Auto-Fire: ${autoFire ? "ON" : "OFF"} [Q]`;
+      e.target.classList.toggle("active", autoFire);
+    });
+
+    document.getElementById("btn-grade").addEventListener("click", (e) => {
+      const next = colourGradePass.uniforms.uMode.value === 0 ? 1 : 0;
+      colourGradePass.uniforms.uMode.value = next;
+      e.target.textContent = next === 0 ? "Grade: Cyber-Teal" : "Grade: Violet-Noir";
+    });
+
+    // =========================================================================
+    // INPUT, PROJECTILES, COLLECTIBLE ITEMS & GRAVITY WELLS
+    // =========================================================================
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2(0, 0);
     const playPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const targetPoint = new THREE.Vector3(0, 0, 2);
-
     let shieldHeld = false;
+
     window.addEventListener("mousemove", (e) => {
       pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
     });
+    window.addEventListener("mousedown", (e) => { if (e.button === 0 && running) mouseFiring = true; });
+    window.addEventListener("mouseup", () => { mouseFiring = false; });
     window.addEventListener("touchmove", (e) => {
       if (e.touches.length > 0) {
         pointerNDC.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
         pointerNDC.y = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
       }
     }, { passive: true });
-    window.addEventListener("touchstart", () => { if (running) shieldHeld = true; }, { passive: true });
-    window.addEventListener("touchend", () => { shieldHeld = false; });
-    window.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); shieldHeld = true; } });
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { e.preventDefault(); shieldHeld = true; }
+      if (e.code === "Digit1") selectWeapon(0);
+      if (e.code === "Digit2") selectWeapon(1);
+      if (e.code === "Digit3") selectWeapon(2);
+      if (e.code === "KeyQ") document.getElementById("btn-autofire").click();
+    });
     window.addEventListener("keyup", (e) => { if (e.code === "Space") shieldHeld = false; });
 
-    // --- Game State ---
-    let running = false;
-    let score = 0;
-    let bestScore = Number(localStorage.getItem("agy_best_score") || 0);
-    let distance = 0;
-    let shieldEnergy = 100;
-    let elapsed = 0;
-    let nextTierTimer = 0;
-    let spawnTimer = 0;
-    let spawnInterval = 1.25;
-    let gravityMult = 1.0;
-    let scrollSpeed = 13.0;
-    let shakeIntensity = 0;
-
-    const shipPos = new THREE.Vector3(0, 0, 2);
-    const shipVel = new THREE.Vector3(0, 0, 0);
+    const projectiles = [];
+    const items = [];
     const wells = [];
 
-    // UI Elements
-    const scoreEl = document.getElementById("score-el");
-    const distEl = document.getElementById("dist-el");
-    const bestEl = document.getElementById("best-el");
-    const levelEl = document.getElementById("level-el");
-    const shieldBar = document.getElementById("shield-bar");
-    const shieldPct = document.getElementById("shield-pct");
-    const overlay = document.getElementById("overlay");
-    const modalTitle = document.getElementById("modal-title");
-    const modalDesc = document.getElementById("modal-desc");
-    const btnStart = document.getElementById("btn-start");
-    const edgeFlash = document.getElementById("edge-flash");
-    const nearMissToast = document.getElementById("near-miss-toast");
-    bestEl.textContent = `Best: ${bestScore}`;
-
-    function flashEdge(color, spread = 48) {
+    function flashEdge(color, spread = 52) {
       edgeFlash.style.boxShadow = `inset 0 0 ${spread}px ${color}`;
-      setTimeout(() => { edgeFlash.style.boxShadow = "inset 0 0 0px transparent"; }, 200);
+      setTimeout(() => { edgeFlash.style.boxShadow = "inset 0 0 0px transparent"; }, 190);
+    }
+    function showBanner(text, color = "#34d399") {
+      bannerToast.textContent = text;
+      bannerToast.style.color = color;
+      bannerToast.style.opacity = "1";
+      setTimeout(() => { bannerToast.style.opacity = "0"; }, 520);
     }
 
-    function showNearMiss() {
-      nearMissToast.style.opacity = "1";
-      setTimeout(() => { nearMissToast.style.opacity = "0"; }, 450);
+    function spawnProjectile(x, z) {
+      const dmgMult = 1 + (modWpn - 1) * 0.25 + (overdriveTimer > 0 ? 0.5 : 0);
+      if (activeWeapon === 0) {
+        // Twin Plasma (or Triple during Overdrive)
+        const offsets = overdriveTimer > 0 ? [-0.48, 0, 0.48] : [-0.38, 0.38];
+        for (const ox of offsets) {
+          const m = new THREE.Mesh(
+            new THREE.CapsuleGeometry(0.08, 0.55, 6, 8),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+          );
+          m.rotation.x = Math.PI / 2;
+          m.position.set(x + ox, 0, z - 0.8);
+          scene.add(m);
+          projectiles.push({ mesh: m, vx: ox * 0.6, vz: -42, dmg: 1.0 * dmgMult, pierce: false, aoe: 0 });
+        }
+        fireCooldown = Math.max(0.11, 0.24 / (1 + (modWpn - 1) * 0.18 + (overdriveTimer > 0 ? 0.6 : 0)));
+      } else if (activeWeapon === 1) {
+        // Rail Piercer
+        const m = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.07, 0.07, 2.2, 8),
+          new THREE.MeshBasicMaterial({ color: 0xe879f9 })
+        );
+        m.rotation.x = Math.PI / 2;
+        m.position.set(x, 0, z - 1.2);
+        scene.add(m);
+        projectiles.push({ mesh: m, vx: 0, vz: -62, dmg: 2.8 * dmgMult, pierce: true, aoe: 0 });
+        fireCooldown = Math.max(0.28, 0.62 / (1 + (modWpn - 1) * 0.18));
+      } else {
+        // Nova EMP Orb (Translucent Physical Sphere)
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 16, 16),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xf59e0b, emissive: 0xf97316, emissiveIntensity: 1.2,
+            transmission: 0.75, transparent: true, roughness: 0.1, ior: 1.4
+          })
+        );
+        m.position.set(x, 0, z - 0.9);
+        scene.add(m);
+        projectiles.push({ mesh: m, vx: 0, vz: -28, dmg: 3.5 * dmgMult, pierce: false, aoe: 4.5 });
+        fireCooldown = Math.max(0.45, 0.95 / (1 + (modWpn - 1) * 0.18));
+      }
     }
 
-    // --- Gravity Well Factory (Standard, Pulsing, Binary) ---
+    // Translucent 3D Collectible Power-Up Items
+    const ITEM_TYPES = [
+      { kind: "scrap", color: 0xf59e0b, label: "SCRAP CORE +2" },
+      { kind: "overdrive", color: 0xf43f5e, label: "WEAPON OVERDRIVE!" },
+      { kind: "shield", color: 0x38bdf8, label: "SHIELD +40%" },
+      { kind: "chrono", color: 0x34d399, label: "CHRONO-SLOW 2X!" }
+    ];
+    function spawnItem(x, z, forcedKind = null) {
+      const def = forcedKind
+        ? ITEM_TYPES.find((t) => t.kind === forcedKind)
+        : ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: def.color,
+        emissive: def.color,
+        emissiveIntensity: 0.65,
+        transmission: 0.82,
+        thickness: 1.0,
+        ior: 1.45,
+        roughness: 0.08,
+        clearcoat: 1.0
+      });
+      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.44, 0), mat);
+      mesh.position.set(x, 0.15, z);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      items.push({ mesh, kind: def.kind, label: def.label, color: def.color });
+    }
+
     function createWellMesh(colorHex) {
       const g = new THREE.Group();
-      const core = new THREE.Mesh(
-        new THREE.SphereGeometry(0.45, 16, 16),
-        new THREE.MeshBasicMaterial({ color: 0x03030a })
-      );
+      // PBR Cratered Asteroid/Singularity Core with Photo/Normal/Roughness/AO
+      const coreGeo = ensureUV2(new THREE.SphereGeometry(0.55, 22, 22));
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0x1e1b4b,
+        map: pbrSet.map,
+        normalMap: pbrSet.normalMap,
+        roughnessMap: pbrSet.roughnessMap,
+        aoMap: pbrSet.aoMap,
+        metalness: 0.85,
+        roughness: 0.3,
+        emissive: colorHex,
+        emissiveIntensity: 0.35
+      });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      core.castShadow = true;
       g.add(core);
 
+      // Translucent Accretion Halo
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.86, 18, 18),
+        new THREE.MeshPhysicalMaterial({
+          color: colorHex, transmission: 0.86, transparent: true,
+          roughness: 0.1, ior: 1.4, thickness: 0.9
+        })
+      );
+      g.add(halo);
+
       const ring1 = new THREE.Mesh(
-        new THREE.TorusGeometry(0.95, 0.06, 10, 36),
+        new THREE.TorusGeometry(1.1, 0.065, 10, 36),
         new THREE.MeshBasicMaterial({ color: colorHex })
       );
       ring1.rotation.x = Math.PI / 2;
+      ring1.castShadow = true;
       g.add(ring1);
 
       const ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(1.55, 0.035, 8, 36),
+        new THREE.TorusGeometry(1.68, 0.035, 8, 36),
         new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.55 })
       );
       ring2.rotation.x = Math.PI / 2;
@@ -391,9 +1150,31 @@
       return { group: g, ring1, ring2 };
     }
 
+    // =========================================================================
+    // GAME LOOP & STATE
+    // =========================================================================
+    let running = false;
+    let score = 0;
+    let kills = 0;
+    let bestScore = Number(localStorage.getItem("agy_best_score") || 0);
+    bestEl.textContent = `Best: ${bestScore}`;
+    let distance = 0;
+    let maxShield = 100;
+    let shieldEnergy = 100;
+    let nextTierTimer = 0;
+    let spawnTimer = 0;
+    let itemSpawnTimer = 0;
+    let spawnInterval = 1.25;
+    let gravityMult = 1.0;
+    let scrollSpeed = 13.5;
+    let shakeIntensity = 0;
+
+    const shipPos = new THREE.Vector3(0, 0, 2);
+    const shipVel = new THREE.Vector3(0, 0, 0);
+
     function spawnWell() {
       const x = (Math.random() - 0.5) * 15;
-      const z = -42;
+      const z = -46;
       let type = "standard";
       if (score >= 25 && Math.random() < 0.28) type = "binary";
       else if (score >= 10 && Math.random() < 0.35) type = "pulsing";
@@ -405,18 +1186,10 @@
           const m = createWellMesh(0xf43f5e);
           scene.add(m.group);
           wells.push({
-            type: "binary",
-            mesh: m.group,
-            ring1: m.ring1,
-            ring2: m.ring2,
-            center: center,
-            orbitAngle: angle0 + k * Math.PI,
-            orbitRadius: 1.65,
-            pos: new THREE.Vector3(x, 0, z),
-            mass: 15.0,
-            phase: 0,
-            nearMissed: false,
-            isPrimaryBinary: k === 0
+            type: "binary", mesh: m.group, ring1: m.ring1, ring2: m.ring2,
+            center, orbitAngle: angle0 + k * Math.PI, orbitRadius: 1.7,
+            pos: new THREE.Vector3(x, 0, z), mass: 15.0, hp: 3.2,
+            phase: 0, nearMissed: false, isPrimaryBinary: k === 0, color: 0xf43f5e
           });
         }
       } else {
@@ -425,144 +1198,252 @@
         m.group.position.set(x, 0, z);
         scene.add(m.group);
         wells.push({
-          type,
-          mesh: m.group,
-          ring1: m.ring1,
-          ring2: m.ring2,
-          pos: m.group.position,
-          mass: type === "pulsing" ? 21.0 : 18.0,
-          phase: Math.random() * Math.PI * 2,
-          nearMissed: false,
-          isPrimaryBinary: true
+          type, mesh: m.group, ring1: m.ring1, ring2: m.ring2,
+          pos: m.group.position, mass: type === "pulsing" ? 21.0 : 18.0,
+          hp: type === "pulsing" ? 4.0 : 2.5,
+          phase: Math.random() * Math.PI * 2, nearMissed: false, isPrimaryBinary: true, color
         });
       }
     }
 
     function resetGame() {
       for (const w of wells) scene.remove(w.mesh);
-      wells.length = 0;
-      score = 0;
-      distance = 0;
-      shieldEnergy = 100;
-      elapsed = 0;
-      nextTierTimer = 0;
-      spawnTimer = 0;
-      spawnInterval = 1.2;
-      gravityMult = 1.0;
-      scrollSpeed = 13.0;
-      shakeIntensity = 0;
-      shipPos.set(0, 0, 2);
-      shipVel.set(0, 0, 0);
-      shipGroup.position.copy(shipPos);
-      shipGroup.rotation.set(0, 0, 0);
-      scoreEl.textContent = "0";
-      distEl.textContent = "0 m";
-      levelEl.textContent = "Tier 1 • Standard Wells";
+      for (const p of projectiles) scene.remove(p.mesh);
+      for (const it of items) scene.remove(it.mesh);
+      wells.length = 0; projectiles.length = 0; items.length = 0;
+
+      score = 0; kills = 0; distance = 0;
+      maxShield = 100 + (modShd - 1) * 25;
+      shieldEnergy = maxShield;
+      overdriveTimer = 0; chronoTimer = 0;
+      nextTierTimer = 0; spawnTimer = 0; itemSpawnTimer = 0;
+      spawnInterval = 1.2; gravityMult = 1.0; scrollSpeed = 13.5; shakeIntensity = 0;
+
+      shipPos.set(0, 0, 2); shipVel.set(0, 0, 0);
+      shipGroup.position.copy(shipPos); shipGroup.rotation.set(0, 0, 0);
+      scoreEl.textContent = "0"; killsEl.textContent = "Destroyed: 0"; distEl.textContent = "0 m";
+      levelEl.textContent = "Tier 1 • Standard Vortex";
       overlay.style.display = "none";
       running = true;
     }
 
     function gameOver() {
-      running = false;
-      shieldHeld = false;
-      flashEdge("rgba(244, 63, 94, 0.85)", 80);
+      running = false; shieldHeld = false; mouseFiring = false;
+      flashEdge("rgba(244, 63, 94, 0.88)", 85);
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem("agy_best_score", String(bestScore));
         bestEl.textContent = `Best: ${bestScore}`;
       }
-      modalTitle.textContent = "CONSUMED";
-      modalDesc.innerHTML = `Final Score: <strong style="color:#38bdf8">${score}</strong> &nbsp;•&nbsp; Distance: <strong style="color:#a855f7">${Math.floor(distance)} m</strong>`;
-      btnStart.textContent = "Fly Again";
+      localStorage.setItem("agy_scrap", String(scrapBank));
+      updateHangarUI();
+      modalTitle.textContent = "MISSION ENDED";
+      modalDesc.innerHTML = `Score: <strong style="color:#38bdf8">${score}</strong> &nbsp;•&nbsp; Destroyed: <strong style="color:#f43f5e">${kills}</strong> &nbsp;•&nbsp; Scrap Cores: <strong style="color:#f59e0b">${scrapBank}</strong>`;
+      btnStart.textContent = "Upgrade & Relaunch";
       overlay.style.display = "grid";
     }
 
     btnStart.addEventListener("click", resetGame);
 
-    // --- Main Loop ---
     let lastTime = performance.now();
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // Animate stars & grid
-      gridHelper.position.z = (gridHelper.position.z + scrollSpeed * dt) % 1.5;
-      const posArr = starGeo.attributes.position.array;
+      const timeScale = chronoTimer > 0 ? 0.58 : 1.0;
+      const effScroll = scrollSpeed * timeScale;
+
+      // Scroll grid, PBR deck UVs & starfield
+      gridHelper.position.z = (gridHelper.position.z + effScroll * dt) % 1.52;
+      pbrSet.map.offset.y -= effScroll * 0.012 * dt;
+      const sArr = starGeo.attributes.position.array;
       for (let i = 0; i < starCount; i++) {
-        posArr[i * 3 + 2] += scrollSpeed * 1.35 * dt;
-        if (posArr[i * 3 + 2] > 16) posArr[i * 3 + 2] = -75;
+        sArr[i * 3 + 2] += effScroll * 1.4 * dt;
+        if (sArr[i * 3 + 2] > 16) sArr[i * 3 + 2] = -75;
       }
       starGeo.attributes.position.needsUpdate = true;
 
+      // Update GPU Particle Pool
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const p = particles[i];
+        if (!p.active) continue;
+        p.life -= dt;
+        if (p.life <= 0) {
+          p.active = false;
+          pPositions[i * 3 + 1] = -999;
+          continue;
+        }
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        const fade = p.life / p.maxLife;
+        pPositions[i * 3] = p.x; pPositions[i * 3 + 1] = p.y; pPositions[i * 3 + 2] = p.z;
+        pColors[i * 3] = p.r * fade; pColors[i * 3 + 1] = p.g * fade; pColors[i * 3 + 2] = p.b * fade;
+      }
+      pGeo.attributes.position.needsUpdate = true;
+      pGeo.attributes.color.needsUpdate = true;
+
       if (!running) {
-        renderer.render(scene, camera);
+        shipGroup.rotation.y = Math.sin(now * 0.0012) * 0.25;
+        composer.render();
         return;
       }
+      shipGroup.rotation.y = 0;
 
-      elapsed += dt;
+      // Timers & Buffs
+      if (overdriveTimer > 0) overdriveTimer = Math.max(0, overdriveTimer - dt);
+      if (chronoTimer > 0) chronoTimer = Math.max(0, chronoTimer - dt);
+      const buffs = [];
+      if (overdriveTimer > 0) buffs.push(`OVERDRIVE ${overdriveTimer.toFixed(1)}s`);
+      if (chronoTimer > 0) buffs.push(`CHRONO 2X ${chronoTimer.toFixed(1)}s`);
+      buffLine.textContent = buffs.join("  •  ");
+
       nextTierTimer += dt;
-      distance += scrollSpeed * dt;
+      distance += effScroll * dt;
       distEl.textContent = `${Math.floor(distance)} m`;
 
-      // Difficulty scaling every 15 seconds
       if (nextTierTimer >= 15) {
         nextTierTimer = 0;
         spawnInterval = Math.max(0.42, spawnInterval * 0.9);
-        gravityMult *= 1.10;
+        gravityMult *= 1.1;
         scrollSpeed *= 1.05;
       }
+      if (score >= 25) levelEl.textContent = "Tier 3 • Binary & Pulsing Singularity";
+      else if (score >= 10) levelEl.textContent = "Tier 2 • Pulsing Singularity";
 
-      if (score >= 25) levelEl.textContent = "Tier 3 • Binary & Pulsing Vortexes";
-      else if (score >= 10) levelEl.textContent = "Tier 2 • Pulsing Vortexes Unlocked";
+      // Thruster plasma particles
+      emitParticle(shipPos.x - 0.26, 0, shipPos.z + 1.05, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.6, 11, 0x38bdf8, 0.26);
+      emitParticle(shipPos.x + 0.26, 0, shipPos.z + 1.05, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.6, 11, 0xa855f7, 0.26);
 
-      // Shield logic (drains 20%/s, regens 5%/s)
+      // Antigravity Shield
+      const regenRate = 5 * (1 + (modShd - 1) * 0.3);
       const shieldActive = shieldHeld && shieldEnergy > 1.0;
       if (shieldActive) {
         shieldEnergy = Math.max(0, shieldEnergy - 20 * dt);
-        shieldMat.opacity = 0.35 + Math.sin(now * 0.02) * 0.12;
-        shieldMesh.rotation.y += 3.5 * dt;
+        shieldMat.opacity = 0.55 + Math.sin(now * 0.02) * 0.15;
+        motionBlurPass.uniforms["damp"].value = 0.80;
       } else {
-        shieldEnergy = Math.min(100, shieldEnergy + 5 * dt);
-        shieldMat.opacity = Math.max(0, shieldMat.opacity - 3 * dt);
+        shieldEnergy = Math.min(maxShield, shieldEnergy + regenRate * dt);
+        shieldMat.opacity = Math.max(0, shieldMat.opacity - 3.5 * dt);
+        motionBlurPass.uniforms["damp"].value = 0.66;
       }
-      shieldBar.style.width = `${shieldEnergy}%`;
-      shieldPct.textContent = `${Math.round(shieldEnergy)}%`;
+      const pct = Math.round((shieldEnergy / maxShield) * 100);
+      shieldBar.style.width = `${pct}%`;
+      shieldPct.textContent = `${pct}%`;
 
-      // Raycast cursor to Y=0 plane
+      // Ship Steering + Thruster Modification
       raycaster.setFromCamera(pointerNDC, camera);
       if (raycaster.ray.intersectPlane(playPlane, targetPoint)) {
         targetPoint.x = Math.max(-8, Math.min(8, targetPoint.x));
         targetPoint.z = Math.max(-4, Math.min(6, targetPoint.z));
       }
-
-      // Smooth lerp toward cursor + apply external gravitational velocity
+      const agility = 7.5 * (1 + (modThr - 1) * 0.2);
       const prevX = shipPos.x;
-      shipPos.x += (targetPoint.x - shipPos.x) * Math.min(1, 7.5 * dt) + shipVel.x * dt;
-      shipPos.z += (targetPoint.z - shipPos.z) * Math.min(1, 7.5 * dt) + shipVel.z * dt;
-      shipVel.multiplyScalar(Math.pow(0.12, dt)); // damping
-
-      // Play bounds X in [-8, 8], Z in [-4, 6]
+      shipPos.x += (targetPoint.x - shipPos.x) * Math.min(1, agility * dt) + shipVel.x * dt;
+      shipPos.z += (targetPoint.z - shipPos.z) * Math.min(1, agility * dt) + shipVel.z * dt;
+      shipVel.multiplyScalar(Math.pow(0.11, dt));
       shipPos.x = Math.max(-8, Math.min(8, shipPos.x));
       shipPos.z = Math.max(-4, Math.min(6, shipPos.z));
 
-      const lateralVel = (shipPos.x - prevX) / Math.max(dt, 0.001);
+      const latVel = (shipPos.x - prevX) / Math.max(dt, 0.001);
       shipGroup.position.copy(shipPos);
-      shipGroup.rotation.z = THREE.MathUtils.lerp(shipGroup.rotation.z, -THREE.MathUtils.clamp(lateralVel * 0.08, -0.65, 0.65), 10 * dt);
+      shipGroup.rotation.z = THREE.MathUtils.lerp(shipGroup.rotation.z, -THREE.MathUtils.clamp(latVel * 0.08, -0.72, 0.72), 11 * dt);
 
-      // Spawn wells
-      spawnTimer += dt;
-      if (spawnTimer >= spawnInterval) {
-        spawnTimer = 0;
-        spawnWell();
+      // Weapons Firing
+      fireCooldown -= dt;
+      if ((autoFire || mouseFiring) && fireCooldown <= 0) {
+        spawnProjectile(shipPos.x, shipPos.z);
       }
 
-      // Update wells & gravity physics
+      // Update Projectiles
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.z += p.vz * dt;
+        if (p.mesh.position.z < -52) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+          continue;
+        }
+        for (let j = wells.length - 1; j >= 0; j--) {
+          const w = wells[j];
+          const d = p.mesh.position.distanceTo(w.pos);
+          if (d < 1.35) {
+            emitBurst(w.pos.x, 0.2, w.pos.z, w.color, 12, 6);
+            if (p.aoe > 0) {
+              // Nova EMP AOE blast
+              emitBurst(w.pos.x, 0.3, w.pos.z, 0xf59e0b, 36, 12);
+              for (const w2 of wells) {
+                if (w2.pos.distanceTo(p.mesh.position) < p.aoe) w2.hp -= p.dmg;
+              }
+            } else {
+              w.hp -= p.dmg;
+            }
+            if (!p.pierce) {
+              scene.remove(p.mesh);
+              projectiles.splice(i, 1);
+            }
+            break;
+          }
+        }
+      }
+
+      // Spawn Wells & Power-Up Items
+      spawnTimer += dt * timeScale;
+      if (spawnTimer >= spawnInterval) { spawnTimer = 0; spawnWell(); }
+
+      itemSpawnTimer += dt;
+      if (itemSpawnTimer >= 5.5) {
+        itemSpawnTimer = 0;
+        spawnItem((Math.random() - 0.5) * 13, -44);
+      }
+
+      // Update Collectible Items
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.mesh.position.z += effScroll * dt;
+        it.mesh.rotation.y += 2.8 * dt;
+        it.mesh.rotation.x += 1.4 * dt;
+        if (it.mesh.position.distanceTo(shipPos) < 1.45) {
+          emitBurst(it.mesh.position.x, 0.2, it.mesh.position.z, it.color, 22, 8);
+          showBanner(it.label, "#" + it.color.toString(16).padStart(6, "0"));
+          if (it.kind === "scrap") { scrapBank += 2; scrapEl.textContent = String(scrapBank); }
+          if (it.kind === "overdrive") overdriveTimer = 10.0;
+          if (it.kind === "shield") shieldEnergy = Math.min(maxShield, shieldEnergy + maxShield * 0.4);
+          if (it.kind === "chrono") chronoTimer = 8.0;
+          scene.remove(it.mesh);
+          items.splice(i, 1);
+          continue;
+        }
+        if (it.mesh.position.z > 13) {
+          scene.remove(it.mesh);
+          items.splice(i, 1);
+        }
+      }
+
+      // Update Gravity Wells
+      const gravResist = 1.0 / (1 + (modThr - 1) * 0.14);
+      const ptsMult = chronoTimer > 0 ? 2 : 1;
+
       for (let i = wells.length - 1; i >= 0; i--) {
         const w = wells[i];
+
+        // Destroyed by player weapons!
+        if (w.hp <= 0) {
+          emitBurst(w.pos.x, 0.25, w.pos.z, w.color, 34, 11);
+          if (Math.random() < 0.65) spawnItem(w.pos.x, w.pos.z, "scrap");
+          scene.remove(w.mesh);
+          wells.splice(i, 1);
+          kills++;
+          score += 3 * ptsMult;
+          scoreEl.textContent = String(score);
+          killsEl.textContent = `Destroyed: ${kills}`;
+          shakeIntensity = 0.28;
+          continue;
+        }
+
         if (w.type === "binary") {
-          if (w.isPrimaryBinary) w.center.z += scrollSpeed * dt;
-          w.orbitAngle += 2.6 * dt;
+          if (w.isPrimaryBinary) w.center.z += effScroll * dt;
+          w.orbitAngle += 2.6 * timeScale * dt;
           w.pos.set(
             w.center.x + Math.cos(w.orbitAngle) * w.orbitRadius,
             0,
@@ -570,20 +1451,25 @@
           );
           w.mesh.position.copy(w.pos);
         } else {
-          w.pos.z += scrollSpeed * dt;
+          w.pos.z += effScroll * dt;
         }
 
-        w.ring1.rotation.z += 2.5 * dt;
-        w.ring2.rotation.z -= 1.8 * dt;
+        w.ring1.rotation.z += 2.6 * dt;
+        w.ring2.rotation.z -= 1.9 * dt;
 
-        let effectiveMass = w.mass * gravityMult;
+        // Swirl accretion particle
+        if (Math.random() < 0.25) {
+          const ang = Math.random() * Math.PI * 2;
+          emitParticle(w.pos.x + Math.cos(ang) * 1.6, 0.1, w.pos.z + Math.sin(ang) * 1.6, -Math.cos(ang) * 3, 0.4, -Math.sin(ang) * 3 + effScroll, w.color, 0.3);
+        }
+
+        let effMass = w.mass * gravityMult * timeScale * gravResist;
         if (w.type === "pulsing") {
           w.phase += 4.2 * dt;
           const pulse = 1.0 + 0.65 * Math.sin(w.phase);
-          effectiveMass *= pulse;
-          const s = 0.85 + 0.25 * pulse;
-          w.ring1.scale.set(s, s, 1);
-          w.ring2.scale.set(s, s, 1);
+          effMass *= pulse;
+          const s = 0.85 + 0.24 * pulse;
+          w.ring1.scale.set(s, s, 1); w.ring2.scale.set(s, s, 1);
         }
 
         const dx = w.pos.x - shipPos.x;
@@ -591,9 +1477,8 @@
         const distSq = dx * dx + dz * dz;
         const dist = Math.sqrt(distSq);
 
-        // Antigravity Shield repels wells within radius 5
         if (shieldActive && dist < 5.0 && dist > 0.01) {
-          const repel = (1.0 - dist / 5.0) * 22.0 * dt;
+          const repel = (1.0 - dist / 5.0) * 23.0 * dt;
           if (w.type === "binary") {
             w.center.x += (dx / dist) * repel * 0.5;
             w.center.z += (dz / dist) * repel * 0.5;
@@ -601,39 +1486,31 @@
             w.pos.x += (dx / dist) * repel;
             w.pos.z += (dz / dist) * repel;
           }
-        } else if (dist > 0.25 && dist < 14.0) {
-          // F = G * mass / distance^2, capped
-          const force = Math.min(26.0, effectiveMass / Math.max(distSq, 0.65));
+        } else if (dist > 0.25 && dist < 14.5) {
+          const force = Math.min(25.0, effMass / Math.max(distSq, 0.65));
           shipVel.x += (dx / dist) * force * dt;
           shipVel.z += (dz / dist) * force * dt;
         }
 
-        // Collision check (< 1.0 -> Game Over)
-        if (dist < 1.0) {
-          gameOver();
-          return;
-        }
+        if (dist < 0.98) { gameOver(); return; }
 
-        // Near-miss bonus (< 2.0 without dying)
         if (!w.nearMissed && dist < 2.0) {
           w.nearMissed = true;
-          score += 1;
+          score += 1 * ptsMult;
           scoreEl.textContent = String(score);
           shakeIntensity = 0.42;
-          flashEdge("rgba(52, 211, 153, 0.65)", 42);
-          showNearMiss();
+          flashEdge("rgba(52, 211, 153, 0.68)", 44);
+          showBanner(`NEAR MISS +${1 * ptsMult}!`, "#34d399");
         }
 
-        // Passed behind camera -> +1 score
         if (w.pos.z > 13.5) {
           scene.remove(w.mesh);
           wells.splice(i, 1);
-          score += 1;
+          score += 1 * ptsMult;
           scoreEl.textContent = String(score);
         }
       }
 
-      // Camera shake decay
       if (shakeIntensity > 0.005) {
         camera.position.x = baseCamPos.x + (Math.random() - 0.5) * shakeIntensity;
         camera.position.y = baseCamPos.y + (Math.random() - 0.5) * shakeIntensity;
@@ -642,13 +1519,14 @@
         camera.position.copy(baseCamPos);
       }
 
-      renderer.render(scene, camera);
+      composer.render();
     }
 
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
     });
 
     requestAnimationFrame(animate);

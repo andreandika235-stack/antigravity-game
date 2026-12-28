@@ -11,10 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify single-file HTML5 Three.js bundle integrity
+      - name: Verify HTML5 Three.js v2 PBR & Post-FX bundle integrity
         run: |
           test -s antigravity_game.html
           test -s index.html
-          grep -q "three.min.js" antigravity_game.html
+          grep -q "three.module.js" antigravity_game.html
+          grep -q "UnrealBloomPass" antigravity_game.html
+          grep -q "PCFSoftShadowMap" antigravity_game.html
           grep -q "Antigravity Shield" antigravity_game.html
-          echo "Game bundle verified successfully."
+          echo "Game v2.0 PBR & Post-FX bundle verified successfully."
