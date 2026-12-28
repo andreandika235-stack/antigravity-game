@@ -1,17 +1,26 @@
-# 🚀 ANTIGRAVITY — 3D Neon Gravity Survival
+# 🚀 ANTIGRAVITY v2.0 — PBR, Post-FX & Weapons Edition
 
 ![Web Game CI](https://github.com/andreandika235-stack/antigravity-game/actions/workflows/ci.yml/badge.svg)
 
-Game 3D WebGL ringan berbasis **HTML5 + Three.js (r128)** tanpa *build tools* berat — dirancang dari spesifikasi *Google AI Studio* dan dioptimalkan agar berjalan mulus **60 FPS**.
+Game 3D WebGL satu berkas berbasis **HTML5 + Three.js (`v0.160.0` ES Modules)** — lengkap dengan pipeline material **PBR**, **Post-Processing**, **3 Senjata**, **Item Power-Up**, dan **Hangar Modifikasi Pesawat**.
 
-## Gameplay & Fitur Fisika
-- **Navigasi Pesawat Neon:** Ikuti kursor mouse / sentuhan layar dengan proyeksi *Raycaster* pada bidang `Y = 0` lengkap dengan kemiringan (*banking*) dinamis.
-- **3 Tipe *Gravity Wells* (`F = G * mass / distance²`):**
-  - **Tier 1 (Standard):** Pusaran gravitasi ungu penarik pesawat.
-  - **Tier 2 (Skor 10+ • Pulsing):** Pusaran berdenyut dengan kekuatan tarik bergelombang.
-  - **Tier 3 (Skor 25+ • Binary):** Sepasang inti gravitasi merah yang saling mengorbit.
-- **Antigravity Shield (`SPACEBAR` / Tahan Sentuhan):** Mendorong balik seluruh *gravity well* dalam radius `5.0` (menguras energi `20%/detik`, pulih otomatis `5%/detik`).
-- **Near-Miss Shockwave (`< 2.0m`):** Bonus `+1` poin disertai *camera shake* dan kilatan tepi layar.
+- **Main Langsung (GitHub Pages):** https://andreandika235-stack.github.io/antigravity-game/
 
-## Cara Bermain Lokal
-Buka `antigravity_game.html` (atau `index.html`) langsung di browser modern seperti **Brave**.
+## 12 Fitur Visual PBR & Post-Processing
+1. **Photo Texture (`map`)** — Tekstur titanium-armor 512×512 prosedural.
+2. **Normal Map (`normalMap`)** — Peta normal Sobel tangent-space 3D pada pelat & paku keling.
+3. **Roughness Map (`roughnessMap`)** — Kontras pantulan pelat mengilap vs celah sambungan matte.
+4. **Ambient Occlusion (`aoMap`)** — Peta bayangan celah (`uv1`/`uv2`) pada pesawat, dek, & inti pusaran.
+5. **HDRI Sky (`PMREMGenerator`)** — Langit nebula ekuirektangular HDR yang memantul pada logam PBR.
+6. **Soft Shadow (`PCFSoftShadowMap`)** — Bayangan lembut real-time di atas dek bawah.
+7. **Translucency (`MeshPhysicalMaterial`)** — Transmisi kaca fisik (`transmission` + `ior` + `clearcoat`) pada kokpit, perisai, halo gravitasi, & kristal item.
+8. **Screen-Space Reflection (`Reflector`)** — Pantulan lantai *screen-space* real-time di bawah grid.
+9. **Particles** — Sistem 450 partikel aditif untuk thruster ganda, ledakan senjata, & pusaran akresi.
+10. **Bloom (`UnrealBloomPass`)** — Pendaran neon HDR pada laser, thruster, & cincin pusaran.
+11. **Motion Blur (`AfterimagePass`)** — Jejak gerak sinematik yang menguat saat perisai aktif.
+12. **Colour Grade (`ShaderPass` + `ACESFilmicToneMapping`)** — *Split-toning* (*Cyber-Teal* / *Violet-Noir*), kurva kontras S, & sakelar **`FX: Ultra PBR / Fast 60FPS`**.
+
+## Senjata, Item & Modifikasi
+- **3 Senjata (`[1]`, `[2]`, `[3]`, Klik Kiri / Auto-Fire `[Q]`):** *Twin Plasma*, *Rail Piercer*, dan *Nova EMP*.
+- **4 Item Power-Up:** *Scrap Core*, *Weapon Overdrive*, *Shield Cell*, dan *Chrono-Slow 2X*.
+- **Hangar Modifikasi Permanen:** Upgrade *Weapon Core*, *Shield Capacitor*, *Vector Thrusters*, serta 3 bodi pesawat (*Interceptor*, *Valkyrie Twin*, *Phantom Delta*).
